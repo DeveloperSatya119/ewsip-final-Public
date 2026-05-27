@@ -1,0 +1,105 @@
+@model ewsip.web.Models.CheckoutFormViewModel
+@{
+    ViewData["Title"] = "Checkout";
+    var paymentTypes = (IEnumerable<ewsip.application.DTOs.PaymentTypeDto>)(ViewBag.PaymentTypes ?? Array.Empty<ewsip.application.DTOs.PaymentTypeDto>());
+    var customerAddresses = (IEnumerable<ewsip.web.Models.CustomerAddressViewModel>)(ViewBag.CustomerAddresses ?? Array.Empty<ewsip.web.Models.CustomerAddressViewModel>());
+    var cartTotal = Model.CartItems.Sum(x => x.TotalPrice);
+}
+
+<div class="store-toolbar mb-4">
+    <div>
+        <div class="small text-uppercase text-muted fw-semibold">Secure checkout</div>
+        <h1 class="h4 mb-0">Delivery and payment</h1>
+    </div>
+    <a class="btn btn-outline-dark" asp-action="Cart">Back to Cart</a>
+</div>
+
+<form asp-action="Checkout" method="post">
+    @Html.AntiForgeryToken()
+    <div class="row g-4">
+        <div class="col-lg-8">
+            <div class="checkout-panel">
+                <div asp-validation-summary="ModelOnly" class="text-danger small mb-3"></div>
+                <h2>Customer Details</h2>
+                <div class="row g-3">
+                    <div class="col-md-6"><label asp-for="CustomerName" class="form-label"></label><input asp-for="CustomerName" class="form-control" /></div>
+                    <div class="col-md-6"><label asp-for="PhoneNumber" class="form-label"></label><input asp-for="PhoneNumber" class="form-control" /></div>
+                    <div class="col-md-6"><label asp-for="Email" class="form-label"></label><input asp-for="Email" class="form-control" /></div>
+                    @if (User.Identity?.IsAuthenticated != true)
+                    {
+                        <div class="col-md-6">
+                            <label asp-for="Password" class="form-label"></label>
+                            <input asp-for="Password" class="form-control" />
+                            <span asp-validation-for="Password" class="text-danger small"></span>
+                            <span class="form-text">Required only for new customers.</span>
+                        </div>
+                    }
+                    @if (User.Identity?.IsAuthenticated == true && customerAddresses.Any())
+                    {
+                        <div class="col-12">
+                            <label class="form-label" for="SavedAddressId">Saved Address</label>
+                            <select class="form-select" id="SavedAddressId" data-saved-address-select>
+                                <option value="">Choose saved address</option>
+                                @foreach (var address in customerAddresses)
+                                {
+                                    <option value="@address.Id"
+                                            data-address-line1="@address.AddressLine1"
+                                            data-address-line2="@address.AddressLine2"
+                                            data-city="@address.City"
+                                            data-state="@address.State"
+                                            data-postal-code="@address.PostalCode">
+                                        @address.Label - @address.AddressLine1, @address.City
+                                    </option>
+                                }
+                            </select>
+                        </div>
+                    }
+                    <div class="col-12"><label asp-for="AddressLine1" class="form-label"></label><input asp-for="AddressLine1" class="form-control" /></div>
+                    <div class="col-12"><label asp-for="AddressLine2" class="form-label"></label><input asp-for="AddressLine2" class="form-control" /></div>
+                    <div class="col-md-4">
+                        <label asp-for="PostalCode" class="form-label"></label>
+                        <input asp-for="PostalCode" class="form-control" data-postal-lookup="true" />
+                        <span class="form-text" data-postal-status></span>
+                    </div>
+                    <div class="col-md-4"><label asp-for="City" class="form-label"></label><input asp-for="City" class="form-control" /></div>
+                    <div class="col-md-4"><label asp-for="State" class="form-label"></label><input asp-for="State" class="form-control" /></div>
+                    <div class="col-md-6">
+                        <label asp-for="PaymentTypeId" class="form-label">Payment Type</label>
+                        <select asp-for="PaymentTypeId" class="form-select">
+                            <option value="">Select payment</option>
+                            @foreach (var paymentType in paymentTypes.Where(x => x.IsActive))
+                            {
+                                <option value="@paymentType.Id">@paymentType.Name</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="col-12"><label asp-for="Notes" class="form-label"></label><textarea asp-for="Notes" class="form-control" rows="3"></textarea></div>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-4">
+            <aside class="summary-panel">
+                <h2>Order Summary</h2>
+                @foreach (var item in Model.CartItems)
+                {
+                    <div class="checkout-item">
+                        <img src="@item.ImageUrl" alt="@item.ProductName" />
+                        <div>
+                            <div class="fw-semibold">@item.ProductName</div>
+                            @if (!string.IsNullOrWhiteSpace(item.ProductSize))
+                            {
+                                <div class="text-muted small">Size: @item.ProductSize</div>
+                            }
+                            <div class="text-muted small">Qty @item.Quantity x Rs. @item.UnitPrice</div>
+                        </div>
+                    </div>
+                }
+                <hr />
+                <div class="summary-line total"><span>Total</span><strong>Rs. @cartTotal</strong></div>
+                <button class="btn btn-warning fw-semibold w-100 mt-3" type="submit">Place Order</button>
+            </aside>
+        </div>
+    </div>
+</form>
+
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

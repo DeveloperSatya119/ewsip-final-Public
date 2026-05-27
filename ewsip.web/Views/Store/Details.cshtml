@@ -1,0 +1,148 @@
+@model ewsip.application.DTOs.ProductDto
+@{
+    ViewData["Title"] = Model.Name;
+    var discount = Model.OldPrice.HasValue && Model.OldPrice > Model.Price
+        ? Math.Round((Model.OldPrice.Value - Model.Price) / Model.OldPrice.Value * 100)
+        : 0;
+    var images = Model.ImageUrls.Any() ? Model.ImageUrls : new[] { Model.ImageUrl };
+    var isInStock = Model.StockQuantity > 0;
+    var defaultSize = Model.SizeOptions.FirstOrDefault() ?? string.Empty;
+}
+
+<div class="product-page">
+    <div class="product-page-gallery">
+        <div class="product-page-thumbnails">
+            @foreach (var imageUrl in images)
+            {
+                <button type="button" class="product-page-thumb" data-detail-thumbnail="@imageUrl" aria-label="View product image">
+                    <img src="@imageUrl" alt="" />
+                </button>
+            }
+        </div>
+        <div class="product-page-image">
+            <img src="@images.First()" alt="@Model.Name" data-detail-main-image />
+            @if (discount > 0)
+            {
+                <span class="discount-badge">@discount% off</span>
+            }
+        </div>
+    </div>
+
+    <div class="product-page-info">
+        <div class="product-category">@Model.CategoryName</div>
+        <h1>@Model.Name</h1>
+        <div class="product-rating-row">
+            <span class="rating-stars">@(new string('★', (int)Math.Round(Model.AverageRating)))@(new string('☆', 5 - (int)Math.Round(Model.AverageRating)))</span>
+            <span class="text-muted small">@(Model.Reviews.Count == 0 ? "No customer ratings yet" : $"{Model.AverageRating:0.0} from {Model.Reviews.Count} review(s)")</span>
+        </div>
+        <p class="lead">@Model.ShortDescription</p>
+
+        <hr />
+
+        <div class="product-price-block">
+            @if (discount > 0)
+            {
+                <span class="deal-badge">Limited time deal</span>
+                <div class="discount-line">-@discount%</div>
+            }
+            <div>
+                <span class="product-page-price">Rs. @Model.Price</span>
+                @if (Model.OldPrice.HasValue)
+                {
+                    <span class="old-price ms-2">Rs. @Model.OldPrice</span>
+                }
+            </div>
+            <div class="text-muted small">Inclusive of all taxes</div>
+        </div>
+
+        <div class="product-highlights">
+            <h2>About this item</h2>
+            <ul>
+                <li>@Model.ShortDescription</li>
+                <li>Category: @Model.CategoryName</li>
+                <li>Available stock: @Model.StockQuantity</li>
+                <li>Preserved product images and details from the catalog.</li>
+            </ul>
+        </div>
+
+        <div class="product-description">
+            <h2>Product description</h2>
+            <p>@Model.Description</p>
+        </div>
+
+        <div class="product-reviews">
+            <h2>Customer reviews</h2>
+            @if (Model.Reviews.Any())
+            {
+                foreach (var review in Model.Reviews)
+                {
+                    <div class="product-review-item">
+                        <div class="d-flex justify-content-between gap-2">
+                            <strong>@review.CustomerName</strong>
+                            <span class="rating-stars">@(new string('★', review.Rating))@(new string('☆', 5 - review.Rating))</span>
+                        </div>
+                        <p class="mb-1">@review.ReviewText</p>
+                        <div class="text-muted small">@review.CreatedOnUtc.ToLocalTime().ToString("dd MMM yyyy")</div>
+                    </div>
+                }
+            }
+            else
+            {
+                <p class="text-muted mb-0">No approved reviews yet.</p>
+            }
+        </div>
+    </div>
+
+    <aside class="product-buy-box">
+        <div class="product-page-price">Rs. @Model.Price</div>
+        <div class="delivery-note"><i class="bi bi-truck"></i> Fast checkout available</div>
+        <div class="delivery-note">
+            <i class="bi @(Model.IsReturnable ? "bi-arrow-counterclockwise" : "bi-shield-exclamation")"></i>
+            @(Model.IsReturnable ? "Returnable item" : "Non-returnable item")
+        </div>
+        <div class="@(isInStock ? "availability in-stock" : "availability out-stock")">
+            @(isInStock ? "In stock" : "Out of stock")
+        </div>
+        <div class="small text-muted mb-3">@Model.StockQuantity item(s) available</div>
+        @if (!string.IsNullOrWhiteSpace(Model.AmazonUrl))
+        {
+            <a class="btn btn-outline-secondary w-100" href="@Model.AmazonUrl" target="_blank" rel="noopener">View on Amazon</a>
+        }
+
+        @if (!User.IsInRole("Admin"))
+        {
+            <form asp-action="AddToCart" method="post" class="detail-buy-form">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="productId" value="@Model.Id" />
+                @if (Model.SizeOptions.Any())
+                {
+                    <div>
+                        <div class="form-label">Size</div>
+                        <div class="size-card-grid">
+                            @foreach (var size in Model.SizeOptions)
+                            {
+                                <label class="size-card">
+                                    <input type="radio" name="productSize" value="@size" checked="@(size == defaultSize)" />
+                                    <span>@size</span>
+                                </label>
+                            }
+                        </div>
+                    </div>
+                }
+                <label class="form-label" for="addQuantity">Quantity</label>
+                <input class="form-control" id="addQuantity" type="number" name="quantity" value="1" min="1" max="@Math.Min(Model.StockQuantity, 99)" />
+                <button class="btn btn-warning fw-semibold w-100" type="submit" disabled="@(!isInStock)">Add to Cart</button>
+            </form>
+
+            <form asp-action="BuyNow" method="post" class="detail-buy-form">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="productId" value="@Model.Id" />
+                <input type="hidden" name="productSize" value="@defaultSize" data-buy-now-size />
+                <input type="hidden" name="quantity" value="1" />
+                <button class="btn btn-dark w-100" type="submit" disabled="@(!isInStock)">Buy Now</button>
+            </form>
+        }
+
+        <a class="btn btn-outline-secondary w-100" asp-action="Index">Back to Store</a>
+    </aside>
+</div>

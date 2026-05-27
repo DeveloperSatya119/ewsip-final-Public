@@ -1,0 +1,58 @@
+# Build output
+bin/
+obj/
+[Dd]ebug/
+[Rr]elease/
+x64/
+x86/
+[Pp]ublish/
+artifacts/
+
+# User-specific IDE files
+.idea/
+.vs/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+
+# Rider / ReSharper
+_ReSharper*/
+*.DotSettings.user
+
+# Visual Studio Code
+.vscode/
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Logs and diagnostics
+*.log
+logs/
+TestResults/
+coverage/
+*.trx
+*.coverage
+*.coveragexml
+
+# Local configuration and secrets
+appsettings.Local.json
+appsettings.*.Local.json
+secrets.json
+.env
+.env.*
+
+# NuGet
+*.nupkg
+*.snupkg
+packages/
+
+# Database/local runtime files
+*.db
+*.sqlite
+*.sqlite3
+
+# Uploaded runtime files, keep the directory if a placeholder is committed
+ewsip.web/wwwroot/uploads/*
+!ewsip.web/wwwroot/uploads/.gitkeep

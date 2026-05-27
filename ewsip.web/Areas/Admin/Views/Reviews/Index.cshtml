@@ -1,0 +1,83 @@
+@model ewsip.application.DTOs.PagedResultDto<ewsip.domain.Entities.ProductReview>
+@{
+    ViewData["Title"] = "Customer Reviews";
+    var startItem = Model.TotalCount == 0 ? 0 : ((Model.PageNumber - 1) * Model.PageSize) + 1;
+    var endItem = Math.Min(Model.PageNumber * Model.PageSize, Model.TotalCount);
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1 class="h3 mb-0">Customer Reviews</h1>
+    <a class="btn btn-outline-dark" asp-area="Admin" asp-controller="Dashboard" asp-action="Index">Dashboard</a>
+</div>
+
+<div class="card border-0 shadow-sm">
+    <div class="table-responsive">
+        <table class="table align-middle mb-0">
+            <thead>
+            <tr>
+                <th>Product</th>
+                <th>Order</th>
+                <th>Customer</th>
+                <th>Rating</th>
+                <th>Review</th>
+                <th>Date</th>
+                <th class="text-end">Action</th>
+            </tr>
+            </thead>
+            <tbody>
+            @foreach (var review in Model.Items)
+            {
+                <tr>
+                    <td>@review.Product?.Name</td>
+                    <td>@review.Order?.OrderNumber</td>
+                    <td>@review.CustomerName</td>
+                    <td><span class="rating-stars">@(new string('★', review.Rating))@(new string('☆', 5 - review.Rating))</span></td>
+                    <td style="min-width:260px;">@review.ReviewText</td>
+                    <td>@review.CreatedOnUtc.ToLocalTime().ToString("dd MMM yyyy, hh:mm tt")</td>
+                    <td>
+                        <div class="d-flex justify-content-end gap-2">
+                            <form asp-action="Approve" asp-route-id="@review.Id" method="post">
+                                @Html.AntiForgeryToken()
+                                <button class="btn btn-sm btn-success" type="submit">Approve</button>
+                            </form>
+                            <form asp-action="Reject" asp-route-id="@review.Id" method="post">
+                                @Html.AntiForgeryToken()
+                                <button class="btn btn-sm btn-outline-warning" type="submit">Reject</button>
+                            </form>
+                            <form asp-action="Delete" asp-route-id="@review.Id" method="post" data-cancel-confirm="Delete this review?">
+                                @Html.AntiForgeryToken()
+                                <button class="btn btn-sm btn-outline-danger" type="submit">Delete</button>
+                            </form>
+                        </div>
+                    </td>
+                </tr>
+            }
+            @if (!Model.Items.Any())
+            {
+                <tr>
+                    <td colspan="7" class="text-center text-muted py-4">No pending customer reviews.</td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+    <div class="card-footer bg-white d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
+        <span class="text-muted small">Showing @startItem-@endItem of @Model.TotalCount reviews</span>
+        <nav aria-label="Review pages">
+            <ul class="pagination pagination-sm mb-0">
+                <li class="page-item @(Model.HasPreviousPage ? "" : "disabled")">
+                    <a class="page-link" asp-action="Index" asp-route-pageNumber="@(Model.PageNumber - 1)">Previous</a>
+                </li>
+                @for (var pageNumber = 1; pageNumber <= Model.TotalPages; pageNumber++)
+                {
+                    <li class="page-item @(pageNumber == Model.PageNumber ? "active" : "")">
+                        <a class="page-link" asp-action="Index" asp-route-pageNumber="@pageNumber">@pageNumber</a>
+                    </li>
+                }
+                <li class="page-item @(Model.HasNextPage ? "" : "disabled")">
+                    <a class="page-link" asp-action="Index" asp-route-pageNumber="@(Model.PageNumber + 1)">Next</a>
+                </li>
+            </ul>
+        </nav>
+    </div>
+</div>

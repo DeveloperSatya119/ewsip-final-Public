@@ -1,0 +1,65 @@
+@model ewsip.application.DTOs.OrderUpdateDto
+@{
+    ViewData["Title"] = "Update Order";
+    var customerMessages = (IReadOnlyList<ewsip.domain.Entities.CustomerProductMessage>)(ViewBag.CustomerMessages ?? Array.Empty<ewsip.domain.Entities.CustomerProductMessage>());
+    var orderStatuses = new[]
+    {
+        new { Value = ewsip.domain.Enums.OrderStatus.Pending.ToString(), Text = "Pending" },
+        new { Value = ewsip.domain.Enums.OrderStatus.Packed.ToString(), Text = "Packed" },
+        new { Value = ewsip.domain.Enums.OrderStatus.Shipped.ToString(), Text = "Shipped" },
+        new { Value = ewsip.domain.Enums.OrderStatus.InTransit.ToString(), Text = "In transit" },
+        new { Value = ewsip.domain.Enums.OrderStatus.OutForDelivery.ToString(), Text = "Out for delivery" },
+        new { Value = ewsip.domain.Enums.OrderStatus.Delivered.ToString(), Text = "Delivered" }
+    };
+}
+
+<div class="card border-0 shadow-sm"><div class="card-body p-4">
+    <div class="d-flex flex-column flex-md-row justify-content-between gap-2 mb-4">
+        <h1 class="h3 mb-0">Update Order</h1>
+        <div class="text-muted">Order No: <strong class="text-dark">@Model.OrderNumber</strong></div>
+    </div>
+    <form method="post">
+        @Html.AntiForgeryToken()
+        <input asp-for="Id" type="hidden" />
+        <input asp-for="OrderNumber" type="hidden" />
+        <div asp-validation-summary="ModelOnly" class="text-danger small mb-3"></div>
+        <div class="row g-3">
+            <div class="col-md-4">
+                <label asp-for="Status" class="form-label"></label>
+                <select asp-for="Status" class="form-select">
+                    @foreach (var item in orderStatuses)
+                    {
+                        <option value="@item.Value">@item.Text</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-4"><label asp-for="PaymentStatus" class="form-label"></label><select asp-for="PaymentStatus" class="form-select" data-payment-status>@foreach (var item in Enum.GetNames(typeof(ewsip.domain.Enums.PaymentStatus))) { <option value="@item">@item</option> }</select></div>
+            <div class="col-md-4"><label asp-for="TrackingNumber" class="form-label"></label><input asp-for="TrackingNumber" class="form-control" /></div>
+            <div class="col-md-6" data-refund-field><label asp-for="RefundMode" class="form-label">Refund Mode</label><input asp-for="RefundMode" class="form-control" placeholder="UPI / Bank transfer / Wallet" /></div>
+            <div class="col-md-6" data-refund-field><label asp-for="RefundUtrNumber" class="form-label">Refund UTR No.</label><input asp-for="RefundUtrNumber" class="form-control" /></div>
+        </div>
+        <div class="mt-4 d-flex gap-2"><button class="btn btn-dark" type="submit">Save Changes</button><a class="btn btn-outline-secondary" asp-action="Index">Back</a></div>
+    </form>
+</div></div>
+
+@if (customerMessages.Any())
+{
+    <div class="card border-0 shadow-sm mt-4">
+        <div class="card-body p-4">
+            <h2 class="h5 mb-3">Customer Requests</h2>
+            @foreach (var message in customerMessages)
+            {
+                <div class="border-top py-3">
+                    <div class="d-flex justify-content-between gap-3">
+                        <strong>@message.RequestType - @message.Product?.Name</strong>
+                        <span class="text-muted small">@message.CreatedOnUtc.ToLocalTime().ToString("dd MMM yyyy, hh:mm tt")</span>
+                    </div>
+                    <div class="text-muted small">@message.CustomerName (@message.PhoneNumber)</div>
+                    <p class="mb-0 mt-2">@message.Message</p>
+                </div>
+            }
+        </div>
+    </div>
+}
+
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

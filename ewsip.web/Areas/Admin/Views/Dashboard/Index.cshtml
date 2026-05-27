@@ -1,0 +1,142 @@
+@model ewsip.application.DTOs.AdminDashboardDto
+@{
+    ViewData["Title"] = "Dashboard";
+    var fulfillmentRate = Model.TotalOrders == 0 ? 0 : Math.Round((double)(Model.TotalOrders - Model.PendingOrders) / Model.TotalOrders * 100);
+}
+
+<section class="admin-hero">
+    <div>
+        <span class="admin-kicker">Operations center</span>
+        <h1>Admin Dashboard</h1>
+        <p>Track orders, revenue, catalog health, and fulfillment from one workspace.</p>
+    </div>
+    <div class="admin-hero-actions">
+        <a class="btn btn-light" asp-area="Admin" asp-controller="Products" asp-action="Create">Add Product</a>
+        <a class="btn btn-warning fw-semibold" asp-area="Admin" asp-controller="Orders" asp-action="Index">Manage Orders</a>
+    </div>
+</section>
+
+<section class="admin-kpi-grid">
+    <article class="admin-kpi">
+        <div class="kpi-icon">O</div>
+        <div>
+            <span>Total Orders</span>
+            <strong>@Model.TotalOrders</strong>
+        </div>
+    </article>
+    <article class="admin-kpi">
+        <div class="kpi-icon">P</div>
+        <div>
+            <span>Active Products</span>
+            <strong>@Model.ActiveProducts</strong>
+        </div>
+    </article>
+    <article class="admin-kpi">
+        <div class="kpi-icon">Rs</div>
+        <div>
+            <span>Revenue</span>
+            <strong>Rs. @Model.Revenue</strong>
+        </div>
+    </article>
+    <article class="admin-kpi attention">
+        <div class="kpi-icon">!</div>
+        <div>
+            <span>Pending Orders</span>
+            <strong>@Model.PendingOrders</strong>
+        </div>
+    </article>
+</section>
+
+<section class="admin-grid">
+    <div class="admin-main">
+        <div class="admin-section-heading">
+            <div>
+                <span class="admin-kicker dark">Recent activity</span>
+                <h2>Latest Orders</h2>
+            </div>
+            <a class="btn btn-sm btn-outline-dark" asp-area="Admin" asp-controller="Orders" asp-action="Index">View All</a>
+        </div>
+
+        @if (!Model.RecentOrders.Items.Any())
+        {
+            <div class="admin-empty">
+                <h3>No orders yet</h3>
+                <p>Customer orders will appear here as soon as checkout is completed.</p>
+            </div>
+        }
+        else
+        {
+            <div class="admin-order-list">
+                @foreach (var order in Model.RecentOrders.Items)
+                {
+                    <article class="admin-order-row">
+                        <div>
+                            <strong>@order.OrderNumber</strong>
+                            <span>@order.CreatedOnUtc.ToLocalTime().ToString("dd MMM yyyy, hh:mm tt")</span>
+                        </div>
+                        <div>
+                            <strong>@order.CustomerName</strong>
+                            <span>@order.PhoneNumber</span>
+                        </div>
+                        <div>
+                            <span class="status-pill">@order.OrderStatus</span>
+                            <span class="payment-pill">@order.PaymentStatus</span>
+                        </div>
+                        <div class="order-total">Rs. @order.TotalAmount</div>
+                        <a class="btn btn-sm btn-dark" asp-area="Admin" asp-controller="Orders" asp-action="Edit" asp-route-id="@order.Id">Update</a>
+                    </article>
+                }
+            </div>
+        }
+    </div>
+
+    <aside class="admin-side">
+        <div class="admin-progress">
+            <span class="admin-kicker dark">Fulfillment</span>
+            <strong>@fulfillmentRate%</strong>
+            <div class="progress">
+                <div class="progress-bar bg-success" role="progressbar" style="width: @fulfillmentRate%" aria-valuenow="@fulfillmentRate" aria-valuemin="0" aria-valuemax="100"></div>
+            </div>
+            <p>@Model.PendingOrders pending order(s) need attention.</p>
+        </div>
+
+        <div class="admin-action-list">
+            <h2>Quick Actions</h2>
+            <a asp-area="Admin" asp-controller="Products" asp-action="Index">
+                <i class="bi bi-box-seam"></i>
+                <span>
+                    <span>Products</span>
+                    <strong>Manage catalog</strong>
+                </span>
+            </a>
+            <a asp-area="Admin" asp-controller="Customers" asp-action="Index">
+                <i class="bi bi-people"></i>
+                <span>
+                    <span>Customers</span>
+                    <strong>Manage customers</strong>
+                </span>
+            </a>
+            <a asp-area="Admin" asp-controller="PaymentTypes" asp-action="Index">
+                <i class="bi bi-credit-card"></i>
+                <span>
+                    <span>Payments</span>
+                    <strong>Configure methods</strong>
+                </span>
+            </a>
+            <a asp-area="Admin" asp-controller="Orders" asp-action="Index">
+                <i class="bi bi-receipt"></i>
+                <span>
+                    <span>Orders</span>
+                    <strong>Track fulfillment</strong>
+                </span>
+            </a>
+            <a asp-area="Admin" asp-controller="Messages" asp-action="Index">
+                <i class="bi bi-bell"></i>
+                <span>
+                    <span>Messages</span>
+                    <strong>Review customer requests</strong>
+                </span>
+            </a>
+        </div>
+    </aside>
+</section>

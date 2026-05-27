@@ -1,0 +1,127 @@
+@model ewsip.web.Models.CustomerOrderDetailsViewModel
+@{
+    ViewData["Title"] = "Order Details";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h1 class="h3 mb-1">Order @Model.OrderNumber</h1>
+        <div class="text-muted small">@Model.CreatedOnUtc.ToLocalTime().ToString("dd MMM yyyy, hh:mm tt")</div>
+    </div>
+    <div class="d-flex gap-2">
+        <a class="btn btn-outline-dark" asp-controller="Store" asp-action="Invoice" asp-route-orderNumber="@Model.OrderNumber">Download Invoice</a>
+        <a class="btn btn-outline-dark" asp-action="Orders">Back to Orders</a>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-8">
+        <div class="card border-0 shadow-sm mb-4">
+            <div class="card-body p-4">
+                <div class="d-flex justify-content-between align-items-start mb-3">
+                    <h2 class="h5 mb-0">Items</h2>
+                    <span class="badge text-bg-secondary">@Model.OrderStatus</span>
+                </div>
+                @foreach (var item in Model.Items)
+                {
+                    <div class="d-flex gap-3 align-items-center border-top py-3">
+                        <img src="@item.ImageUrl" alt="@item.ProductName" style="width:64px;height:64px;object-fit:cover;border-radius:6px;" />
+                        <div class="flex-grow-1">
+                            <div class="fw-semibold">@item.ProductName</div>
+                            @if (!string.IsNullOrWhiteSpace(item.ProductSize))
+                            {
+                                <div class="text-muted small">Size: @item.ProductSize</div>
+                            }
+                            <div class="text-muted small">Qty @item.Quantity x Rs. @item.UnitPrice</div>
+                            <div class="mt-2">
+                                @if (item.IsReturnable && Model.OrderStatus != "Cancelled")
+                                {
+                                    <form asp-controller="Store" asp-action="SendProductMessage" method="post" class="d-inline" data-cancel-confirm="Are you sure you want to cancel this order? Refund status will be set to pending until admin processes it.">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="orderNumber" value="@Model.OrderNumber" />
+                                        <input type="hidden" name="orderItemId" value="@item.Id" />
+                                        <input type="hidden" name="requestType" value="@(Model.OrderStatus == "Delivered" ? "Return" : "Cancel")" />
+                                        <input type="hidden" name="message" value="@(Model.OrderStatus == "Delivered" ? "Return request" : "Cancel request")" />
+                                        <button class="btn btn-sm btn-outline-danger" type="submit">@(Model.OrderStatus == "Delivered" ? "Return" : "Cancel")</button>
+                                    </form>
+                                }
+                                else if (!item.IsReturnable)
+                                {
+                                    <form asp-controller="Store" asp-action="SendProductMessage" method="post" class="d-flex gap-2 mt-2">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="orderNumber" value="@Model.OrderNumber" />
+                                        <input type="hidden" name="orderItemId" value="@item.Id" />
+                                        <input type="hidden" name="requestType" value="Message" />
+                                        <input class="form-control form-control-sm" name="message" placeholder="Message admin about this product" required />
+                                        <button class="btn btn-sm btn-outline-dark" type="submit">Send</button>
+                                    </form>
+                                }
+                                @if (item.CanReview)
+                                {
+                                    <form asp-controller="Store" asp-action="SubmitReview" method="post" class="review-form mt-3">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="orderNumber" value="@Model.OrderNumber" />
+                                        <input type="hidden" name="orderItemId" value="@item.Id" />
+                                        <div class="rating-input" aria-label="Rating">
+                                            @for (var rating = 5; rating >= 1; rating--)
+                                            {
+                                                <input id="account-rating-@item.Id-@rating" type="radio" name="rating" value="@rating" required />
+                                                <label for="account-rating-@item.Id-@rating" title="@rating star">★</label>
+                                            }
+                                        </div>
+                                        <textarea class="form-control form-control-sm mt-2" name="reviewText" rows="2" maxlength="1000" placeholder="Write your review" required></textarea>
+                                        <button class="btn btn-sm btn-dark mt-2" type="submit">Submit Review</button>
+                                    </form>
+                                }
+                                else if (!string.IsNullOrWhiteSpace(item.ReviewStatus))
+                                {
+                                    <div class="small text-muted mt-2">
+                                        Review @item.ReviewStatus
+                                        @if (item.ReviewRating.HasValue)
+                                        {
+                                            <span class="rating-stars ms-1">@(new string('★', item.ReviewRating.Value))@(new string('☆', 5 - item.ReviewRating.Value))</span>
+                                        }
+                                    </div>
+                                }
+                            </div>
+                        </div>
+                        <div class="fw-semibold">Rs. @item.TotalPrice</div>
+                    </div>
+                }
+                <div class="d-flex justify-content-between border-top pt-3">
+                    <span class="fw-semibold">Total</span>
+                    <span class="fw-bold">Rs. @Model.TotalAmount</span>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-4">
+        <div class="card border-0 shadow-sm mb-4">
+            <div class="card-body p-4">
+                <h2 class="h5">Status</h2>
+                <div class="mb-2"><span class="text-muted">Order:</span> <strong>@Model.OrderStatus</strong></div>
+                <div class="mb-2"><span class="text-muted">Payment:</span> <strong>@Model.PaymentStatus</strong></div>
+                @if (Model.PaymentStatus == "Refunded")
+                {
+                    <div class="mb-2"><span class="text-muted">Refund Mode:</span> <strong>@Model.RefundMode</strong></div>
+                    <div class="mb-2"><span class="text-muted">UTR No:</span> <strong>@Model.RefundUtrNumber</strong></div>
+                }
+                <div class="mb-2"><span class="text-muted">Payment Type:</span> <strong>@Model.PaymentType</strong></div>
+                <div><span class="text-muted">Tracking:</span> <strong>@(string.IsNullOrWhiteSpace(Model.TrackingNumber) ? "-" : Model.TrackingNumber)</strong></div>
+            </div>
+        </div>
+        <div class="card border-0 shadow-sm">
+            <div class="card-body p-4">
+                <h2 class="h5">Delivery Address</h2>
+                <div class="fw-semibold">@Model.CustomerName</div>
+                <div class="text-muted">@Model.PhoneNumber</div>
+                <div class="mt-2">@Model.AddressLine1</div>
+                @if (!string.IsNullOrWhiteSpace(Model.AddressLine2))
+                {
+                    <div>@Model.AddressLine2</div>
+                }
+                <div>@Model.City, @Model.State - @Model.PostalCode</div>
+            </div>
+        </div>
+    </div>
+</div>

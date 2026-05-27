@@ -1,0 +1,81 @@
+@model ewsip.web.Models.CartViewModel
+@{
+    ViewData["Title"] = "Cart";
+}
+
+<div class="store-toolbar mb-4">
+    <div>
+        <div class="small text-uppercase text-muted fw-semibold">Shopping cart</div>
+        <h1 class="h4 mb-0">@Model.TotalItems item(s)</h1>
+    </div>
+    <a class="btn btn-outline-dark" asp-action="Index">Continue Shopping</a>
+</div>
+
+@if (!Model.Items.Any())
+{
+    <div class="empty-state">
+        <h2>Your cart is empty</h2>
+        <p>Add products from the store before checkout.</p>
+        <a class="btn btn-dark" asp-action="Index">Shop Products</a>
+    </div>
+}
+else
+{
+    <div class="row g-4">
+        <div class="col-lg-8">
+            <div class="cart-list">
+                @for (var index = 0; index < Model.Items.Count; index++)
+                {
+                    <div class="cart-row">
+                        <img src="@Model.Items[index].ImageUrl" alt="@Model.Items[index].ProductName" />
+                        <div class="cart-info">
+                            <h2>@Model.Items[index].ProductName</h2>
+                            @if (!string.IsNullOrWhiteSpace(Model.Items[index].ProductSize))
+                            {
+                                <div class="text-muted small">Size: @Model.Items[index].ProductSize</div>
+                            }
+                            <div class="text-muted small">Rs. @Model.Items[index].UnitPrice</div>
+                            <div class="small @(Model.Items[index].IsAvailable ? "text-muted" : "text-danger fw-semibold")">
+                                @(Model.Items[index].StockQuantity <= 0 ? "Product unavailable" : $"Available: {Model.Items[index].StockQuantity}")
+                            </div>
+                        </div>
+                        <div class="cart-price">Rs. @Model.Items[index].TotalPrice</div>
+                        <div class="cart-actions">
+                            <form asp-action="UpdateCart" method="post" class="cart-update">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="items[@index].ProductId" value="@Model.Items[index].ProductId" />
+                                <input type="hidden" name="items[@index].ProductSize" value="@Model.Items[index].ProductSize" />
+                                <label class="form-label small">Qty</label>
+                                <input class="form-control form-control-sm" type="number" min="1" max="@Model.Items[index].StockQuantity" name="items[@index].Quantity" value="@Model.Items[index].Quantity" />
+                                <button class="btn btn-sm btn-outline-dark" type="submit">Update</button>
+                            </form>
+                            <form asp-action="RemoveFromCart" method="post" class="cart-remove">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="productId" value="@Model.Items[index].ProductId" />
+                                <input type="hidden" name="productSize" value="@Model.Items[index].ProductSize" />
+                                <button class="btn btn-sm btn-outline-danger" type="submit">Remove</button>
+                            </form>
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+        <div class="col-lg-4">
+            <aside class="summary-panel">
+                <h2>Price Details</h2>
+                <div class="summary-line"><span>Subtotal</span><strong>Rs. @Model.TotalAmount</strong></div>
+                <div class="summary-line"><span>Delivery</span><strong>Free</strong></div>
+                <hr />
+                <div class="summary-line total"><span>Total</span><strong>Rs. @Model.TotalAmount</strong></div>
+                @if (Model.Items.Any(x => !x.IsAvailable))
+                {
+                    <div class="alert alert-warning small mt-3 mb-0">Some products are unavailable or exceed current stock. Update the cart before checkout.</div>
+                }
+                else
+                {
+                    <a class="btn btn-warning fw-semibold w-100 mt-3" asp-action="Checkout">Checkout</a>
+                }
+            </aside>
+        </div>
+    </div>
+}

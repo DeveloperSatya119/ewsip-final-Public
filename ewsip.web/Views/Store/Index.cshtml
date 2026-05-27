@@ -1,0 +1,86 @@
+@model ewsip.web.Models.StoreIndexViewModel
+@{
+    ViewData["Title"] = "Store";
+}
+
+<section class="store-hero mb-4">
+    <div class="store-hero-content">
+        <span class="hero-kicker">Fresh deals every day</span>
+        <h1>Shop electronics, fashion, beauty, and home essentials</h1>
+        <p>Fast checkout, curated products, and easy account creation for every customer.</p>
+        <div class="d-flex flex-wrap gap-2">
+            <a class="btn btn-warning fw-semibold" href="#products">Start Shopping</a>
+            <a class="btn btn-outline-light" asp-action="Cart">Cart (@Model.CartCount)</a>
+        </div>
+    </div>
+</section>
+
+<section class="store-toolbar mb-4">
+    <div>
+        <div class="small text-uppercase text-muted fw-semibold">Featured catalog</div>
+        <h2 class="h4 mb-0">Top picks for you</h2>
+    </div>
+    <a class="btn btn-dark" asp-action="Cart">Go to Cart</a>
+</section>
+
+<div id="products" class="product-grid">
+    @foreach (var product in Model.Products)
+    {
+        var discount = product.OldPrice.HasValue && product.OldPrice > product.Price
+            ? Math.Round((product.OldPrice.Value - product.Price) / product.OldPrice.Value * 100)
+            : 0;
+        var lowestSize = product.SizeOptions.FirstOrDefault() ?? string.Empty;
+
+        <article class="product-card product-card-clickable"
+                 role="button"
+                 tabindex="0"
+                 data-product-card
+                 data-product-url="@Url.Action("Details", "Store", new { id = product.Id })">
+            <div class="product-media">
+                <img src="@product.ImageUrl" alt="@product.Name" />
+                @if (discount > 0)
+                {
+                    <span class="discount-badge">@discount% off</span>
+                }
+            </div>
+            <div class="product-body">
+                <div class="product-category">@product.CategoryName</div>
+                <h3>@product.Name</h3>
+                <p>@product.ShortDescription</p>
+                <div class="price-row">
+                    <span class="price">Rs. @product.Price</span>
+                    @if (product.OldPrice.HasValue)
+                    {
+                        <span class="old-price">Rs. @product.OldPrice</span>
+                    }
+                </div>
+                <div class="stock-line">
+                    <span>@(product.StockQuantity > 0 ? $"In stock: {product.StockQuantity}" : "Out of stock")</span>
+                    @if (!string.IsNullOrWhiteSpace(lowestSize))
+                    {
+                        <span class="product-card-size-label">@lowestSize</span>
+                    }
+                </div>
+                @if (!User.IsInRole("Admin"))
+                {
+                    <div class="product-actions">
+                        <form asp-action="AddToCart" method="post">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="productId" value="@product.Id" />
+                            <input type="hidden" name="productSize" value="@lowestSize" />
+                            <input type="hidden" name="quantity" value="1" />
+                            <button class="btn btn-outline-dark w-100" type="submit" disabled="@(product.StockQuantity <= 0)">Add to Cart</button>
+                        </form>
+                        <form asp-action="BuyNow" method="post">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="productId" value="@product.Id" />
+                            <input type="hidden" name="productSize" value="@lowestSize" />
+                            <input type="hidden" name="quantity" value="1" />
+                            <button class="btn btn-warning fw-semibold w-100" type="submit" disabled="@(product.StockQuantity <= 0)">Buy Now</button>
+                        </form>
+                    </div>
+                }
+            </div>
+        </article>
+    }
+</div>

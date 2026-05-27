@@ -1,0 +1,6 @@
+<Solution>
+  <Project Path="ewsip.application/ewsip.application.csproj" />
+  <Project Path="ewsip.domain/ewsip.domain.csproj" />
+  <Project Path="ewsip.infrastructure/ewsip.infrastructure.csproj" />
+  <Project Path="ewsip.web/ewsip.web.csproj" />
+</Solution>

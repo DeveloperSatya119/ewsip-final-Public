@@ -1,0 +1,97 @@
+@model ewsip.application.DTOs.PagedResultDto<ewsip.application.DTOs.ProductDto>
+@using ewsip.application.DTOs
+@{
+    var query = ViewBag.Query as ProductAdminQueryDto ?? new ProductAdminQueryDto();
+    var categories = ViewBag.Categories as List<SelectListItem> ?? [];
+    var startItem = Model.TotalCount == 0 ? 0 : ((Model.PageNumber - 1) * Model.PageSize) + 1;
+    var endItem = Math.Min(Model.PageNumber * Model.PageSize, Model.TotalCount);
+}
+@{
+    ViewData["Title"] = "Products";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1 class="h3 mb-0">Manage Products</h1>
+    <div class="d-flex gap-2">
+        <a class="btn btn-outline-dark" asp-area="Admin" asp-controller="Dashboard" asp-action="Index">Back</a>
+        <a class="btn btn-dark" asp-action="Create">Add Product</a>
+    </div>
+</div>
+<form method="get" class="card border-0 shadow-sm mb-3">
+    <div class="card-body">
+        <div class="row g-3 align-items-end">
+            <div class="col-12 col-lg-4">
+                <label class="form-label" for="SearchTerm">Search</label>
+                <input class="form-control" id="SearchTerm" name="SearchTerm" value="@query.SearchTerm" placeholder="Search products" />
+            </div>
+            <div class="col-12 col-md-6 col-lg-3">
+                <label class="form-label" for="CategoryId">Category</label>
+                <select class="form-select" id="CategoryId" name="CategoryId" asp-items="categories">
+                    <option value="">All categories</option>
+                </select>
+            </div>
+            <div class="col-12 col-md-6 col-lg-2">
+                <label class="form-label" for="IsActive">Status</label>
+                <select class="form-select" id="IsActive" name="IsActive">
+                    <option value="">All</option>
+                    <option value="true" selected="@(query.IsActive == true)">Active</option>
+                    <option value="false" selected="@(query.IsActive == false)">Inactive</option>
+                </select>
+            </div>
+            <div class="col-12 col-lg-3 d-flex gap-2">
+                <button class="btn btn-primary" type="submit">Filter</button>
+                <a class="btn btn-outline-secondary" asp-action="Index">Reset</a>
+            </div>
+        </div>
+    </div>
+</form>
+<div class="card border-0 shadow-sm">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0"><thead><tr><th>Product</th><th>Category</th><th>Price</th><th>Stock</th><th>Status</th><th></th></tr></thead><tbody>
+        @foreach (var item in Model.Items)
+        {
+            <tr>
+                <td class="fw-semibold">@item.Name<br /><span class="text-muted small">@item.ShortDescription</span></td>
+                <td>@item.CategoryName</td>
+                <td>Rs. @item.Price</td>
+                <td>@item.StockQuantity</td>
+                <td>@(item.IsActive ? "Active" : "Inactive")</td>
+                <td class="text-end">
+                    <div class="d-inline-flex gap-2">
+                        <a class="btn btn-sm btn-primary" asp-action="Edit" asp-route-id="@item.Id">Edit</a>
+                        <form asp-action="Delete" asp-route-id="@item.Id" method="post" class="d-inline">
+                            @Html.AntiForgeryToken()
+                            <button class="btn btn-sm btn-danger" type="submit">Delete</button>
+                        </form>
+                    </div>
+                </td>
+            </tr>
+        }
+        @if (!Model.Items.Any())
+        {
+            <tr>
+                <td colspan="6" class="text-center text-muted py-4">No products found.</td>
+            </tr>
+        }
+        </tbody></table>
+    </div>
+    <div class="card-footer bg-white d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
+        <span class="text-muted small">Showing @startItem-@endItem of @Model.TotalCount products</span>
+        <nav aria-label="Product pages">
+            <ul class="pagination pagination-sm mb-0">
+                <li class="page-item @(Model.HasPreviousPage ? "" : "disabled")">
+                    <a class="page-link" asp-action="Index" asp-route-SearchTerm="@query.SearchTerm" asp-route-CategoryId="@query.CategoryId" asp-route-IsActive="@query.IsActive" asp-route-PageNumber="@(Model.PageNumber - 1)" asp-route-PageSize="@Model.PageSize">Previous</a>
+                </li>
+                @for (var pageNumber = 1; pageNumber <= Model.TotalPages; pageNumber++)
+                {
+                    <li class="page-item @(pageNumber == Model.PageNumber ? "active" : "")">
+                        <a class="page-link" asp-action="Index" asp-route-SearchTerm="@query.SearchTerm" asp-route-CategoryId="@query.CategoryId" asp-route-IsActive="@query.IsActive" asp-route-PageNumber="@pageNumber" asp-route-PageSize="@Model.PageSize">@pageNumber</a>
+                    </li>
+                }
+                <li class="page-item @(Model.HasNextPage ? "" : "disabled")">
+                    <a class="page-link" asp-action="Index" asp-route-SearchTerm="@query.SearchTerm" asp-route-CategoryId="@query.CategoryId" asp-route-IsActive="@query.IsActive" asp-route-PageNumber="@(Model.PageNumber + 1)" asp-route-PageSize="@Model.PageSize">Next</a>
+                </li>
+            </ul>
+        </nav>
+    </div>
+</div>

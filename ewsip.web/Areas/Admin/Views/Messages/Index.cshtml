@@ -1,0 +1,72 @@
+@model ewsip.application.DTOs.PagedResultDto<ewsip.domain.Entities.CustomerProductMessage>
+@{
+    ViewData["Title"] = "Customer Messages";
+    var startItem = Model.TotalCount == 0 ? 0 : ((Model.PageNumber - 1) * Model.PageSize) + 1;
+    var endItem = Math.Min(Model.PageNumber * Model.PageSize, Model.TotalCount);
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1 class="h3 mb-0">Customer Messages</h1>
+    <div class="d-flex gap-2">
+        <form asp-action="ClearAll" method="post" data-cancel-confirm="Clear all customer messages?">
+            @Html.AntiForgeryToken()
+            <button class="btn btn-outline-danger" type="submit">Clear All</button>
+        </form>
+        <a class="btn btn-outline-dark" asp-area="Admin" asp-controller="Dashboard" asp-action="Index">Dashboard</a>
+    </div>
+</div>
+
+<div class="card border-0 shadow-sm">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead>
+            <tr>
+                <th>Request</th>
+                <th>Order</th>
+                <th>Product</th>
+                <th>Customer</th>
+                <th>Message</th>
+                <th>Date</th>
+            </tr>
+            </thead>
+            <tbody>
+            @foreach (var item in Model.Items)
+            {
+                <tr class="clickable-row" data-row-url="@Url.Action("Edit", "Orders", new { area = "Admin", id = item.OrderId })">
+                    <td><span class="badge text-bg-@(item.RequestType == "Message" ? "secondary" : "warning")">@item.RequestType</span></td>
+                    <td>@item.Order?.OrderNumber</td>
+                    <td>@item.Product?.Name</td>
+                    <td>@item.CustomerName<br /><span class="text-muted small">@item.PhoneNumber</span></td>
+                    <td>@item.Message</td>
+                    <td>@item.CreatedOnUtc.ToLocalTime().ToString("dd MMM yyyy, hh:mm tt")</td>
+                </tr>
+            }
+            @if (!Model.Items.Any())
+            {
+                <tr>
+                    <td colspan="6" class="text-center text-muted py-4">No customer messages found.</td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+    <div class="card-footer bg-white d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
+        <span class="text-muted small">Showing @startItem-@endItem of @Model.TotalCount messages</span>
+        <nav aria-label="Message pages">
+            <ul class="pagination pagination-sm mb-0">
+                <li class="page-item @(Model.HasPreviousPage ? "" : "disabled")">
+                    <a class="page-link" asp-action="Index" asp-route-pageNumber="@(Model.PageNumber - 1)">Previous</a>
+                </li>
+                @for (var pageNumber = 1; pageNumber <= Model.TotalPages; pageNumber++)
+                {
+                    <li class="page-item @(pageNumber == Model.PageNumber ? "active" : "")">
+                        <a class="page-link" asp-action="Index" asp-route-pageNumber="@pageNumber">@pageNumber</a>
+                    </li>
+                }
+                <li class="page-item @(Model.HasNextPage ? "" : "disabled")">
+                    <a class="page-link" asp-action="Index" asp-route-pageNumber="@(Model.PageNumber + 1)">Next</a>
+                </li>
+            </ul>
+        </nav>
+    </div>
+</div>
